@@ -1,0 +1,241 @@
+{
+	"info": {
+		"name": "Сокращатель ссылок API",
+		"description": "API для сервиса коротких ссылок на Laravel 10 + Sanctum.\n\nПорядок использования:\n1. Выберите окружение \"URL Shortener - Local\".\n2. Запустите \"Auth / Register\" (или \"Auth / Login\") — токен сохранится автоматически.\n3. Создайте ссылку через \"Links / Create link\" — short_code и link_id сохранятся автоматически.\n4. Остальные запросы используют сохранённые переменные.\n\nПодсказка: для запроса \"Redirect (short link)\" в настройках Postman лучше отключить Automatically follow redirects (Settings → General), чтобы видеть статус 302 и заголовок Location.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Генерируем уникальный e-mail, чтобы регистрация всегда проходила.",
+									"const ts = Date.now();",
+									"pm.environment.set('user_email', `user${ts}@example.com`);",
+									"pm.environment.set('user_password', 'password123');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Статус 201', () => pm.response.to.have.status(201));",
+									"const json = pm.response.json();",
+									"if (json.token) {",
+									"    pm.environment.set('token', json.token);",
+									"    console.log('Токен сохранён.');",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Postman User\",\n    \"email\": \"{{user_email}}\",\n    \"password\": \"{{user_password}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/register",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "register" ]
+						}
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Статус 200', () => pm.response.to.have.status(200));",
+									"const json = pm.response.json();",
+									"if (json.token) {",
+									"    pm.environment.set('token', json.token);",
+									"    console.log('Токен сохранён.');",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"{{user_email}}\",\n    \"password\": \"{{user_password}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/login",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "login" ]
+						}
+					}
+				},
+				{
+					"name": "Current user",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/user",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "user" ]
+						}
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/logout",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "logout" ]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Links",
+			"item": [
+				{
+					"name": "Create link",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Статус 201', () => pm.response.to.have.status(201));",
+									"const json = pm.response.json();",
+									"if (json.id) {",
+									"    pm.environment.set('link_id', json.id);",
+									"    pm.environment.set('short_code', json.short_code);",
+									"    console.log('Создана ссылка:', json.short_url);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"original_url\": \"https://laravel.com/docs/10.x\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/links",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "links" ]
+						},
+						"description": "Необязательно можно передать свой short_code (ровно 6 символов a-z0-9):\n{\n  \"original_url\": \"https://example.com\",\n  \"short_code\": \"abc123\"\n}"
+					}
+				},
+				{
+					"name": "List links",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/links",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "links" ]
+						}
+					}
+				},
+				{
+					"name": "Link stats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/links/{{link_id}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "links", "{{link_id}}" ]
+						},
+						"description": "Возвращает ссылку, общее число кликов и список переходов (IP, User-Agent, дата/время)."
+					}
+				},
+				{
+					"name": "Delete link",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/links/{{link_id}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "links", "{{link_id}}" ]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Redirect (short link)",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/{{short_code}}",
+					"host": [ "{{base_url}}" ],
+					"path": [ "{{short_code}}" ]
+				},
+				"description": "Переход по короткой ссылке. Отдаёт 302 с Location на оригинальный URL и фиксирует клик (IP, дата/время, User-Agent). Чтобы увидеть 302, отключите авто-следование редиректам в настройках Postman."
+			}
+		}
+	]
+}
